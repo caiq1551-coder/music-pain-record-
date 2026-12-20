@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>「音樂包」聽音樂前後疼痛互動紀錄系統</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --primary-dark: #1e3a8a;
+    --secondary: #0d9488;
+    --spotify: #1db954;
+    --spotify-dark: #121212;
+    --spotify-card: #181818;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background: var(--bg); color: var(--text-main); line-height: 1.65; padding-bottom: 64px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary), var(--secondary));
+    color: #fff; padding: 24px 18px; text-align: center;
+  }
+  header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+  .container { max-width: 960px; margin: 0 auto; padding: 20px 16px; }
+
+  .stepper {
+    display: flex; justify-content: space-between; background: var(--card-bg);
+    padding: 12px 14px; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .step-item { flex: 1; text-align: center; cursor: pointer; padding: 6px; border-radius: 10px; }
+  .step-circle {
+    width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; color: var(--text-muted);
+    font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px;
+  }
+  .step-label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+  .step-item.active .step-circle { background: var(--primary); color: #fff; }
+  .step-item.active .step-label { color: var(--primary); }
+  .step-item.completed .step-circle { background: var(--secondary); color: #fff; }
+
+  .card {
+    background: var(--card-bg); border-radius: var(--radius); padding: 24px 20px;
+    box-shadow: var(--shadow); margin-bottom: 20px; display: none; border: 1px solid var(--border);
+  }
+  .card.active { display: block; }
+  .card-title { font-size: 1.22rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
+  .card-subtitle { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px; }
+
+  .meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .form-control { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.94rem; }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-btn {
+    padding: 7px 14px; border: 1.5px solid #cbd5e1; border-radius: 999px; background: #fff;
+    font-size: 0.84rem; font-weight: 700; cursor: pointer;
+  }
+  .chip-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .scale-box { border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .nrs-grid { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; margin-top: 8px; }
+  .nrs-btn { min-height: 40px; border: 2px solid var(--border); border-radius: 10px; background: #fff; font-weight: 800; cursor: pointer; }
+  .nrs-btn.selected { color: #fff; border-color: transparent; }
+
+  .spotify-jukebox {
+    background: linear-gradient(180deg, #191414, var(--spotify-dark));
+    color: #f8fafc; border-radius: 18px; padding: 18px; margin-bottom: 16px;
+  }
+  .now-playing-banner {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.06); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .search-row, .yt-url-box { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-bottom: 10px; }
+  .search-input {
+    width: 100%; padding: 10px 14px; border-radius: 999px; border: 1px solid #3f3f46;
+    background: #242424; color: #fff; font-size: 0.9rem;
+  }
+  .sp-btn {
+    padding: 7px 12px; border-radius: 999px; border: 1px solid #4b5563;
+    background: transparent; color: #f4f4f5; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  }
+  .sp-btn.add { border-color: rgba(74,222,128,0.5); color: #4ade80; }
+  .sp-btn.play { background: var(--spotify); border-color: var(--spotify); color: #09090b; }
+
+  .queue-panel { background: #1f1f1f; border: 1px solid #333; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .queue-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .queue-chip {
+    display: inline-flex; align-items: center; gap: 6px; background: #2b2b2b;
+    padding: 4px 10px; border-radius: 999px; font-size: 0.8rem;
+  }
+  .queue-chip button { border: none; background: transparent; color: #f87171; font-weight: 800; cursor: pointer; }
+
+  .track-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+  .track-row {
+    display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 10px; background: var(--spotify-card);
+  }
+  .track-row.active { background: rgba(29,185,84,0.16); border: 1px solid rgba(29,185,84,0.5); }
+  .track-info h4 { font-size: 0.92rem; color: #fff; }
+  .track-info p { font-size: 0.78rem; color: #a1a1aa; }
+
+  .player-box {
+    text-align: center; padding: 22px 16px;
+    background: linear-gradient(180deg, #eff6ff, #f0fdfa);
+    border-radius: 16px; border: 1.5px solid #bae6fd; margin-bottom: 16px;
+  }
+  .timer-display { font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary-dark); }
+  .loop-mode-bar { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .yt-frame-wrap { margin: 12px auto; max-width: 560px; border-radius: 14px; overflow: hidden; display: none; }
+  .yt-frame-wrap iframe { width: 100%; height: 300px; border: 0; display: block; }
+  .embed-tip {
+    max-width: 560px; margin: 8px auto 0; background: #fffbeb; border: 1px solid #fcd34d;
+    color: #78350f; padding: 10px 12px; border-radius: 10px; font-size: 0.84rem;
+  }
+
+  .btn { padding: 10px 18px; border: none; border-radius: 12px; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-secondary { background: var(--secondary); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text-main); border: 1.5px solid #cbd5e1; }
+  .btn-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+  .history-section { background: var(--card-bg); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 9px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+
+  .toast-banner {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #0f172a; color: #fff; padding: 11px 20px; border-radius: 999px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 999;
+  }
+  .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 680px) {
+    .nrs-grid { grid-template-columns: repeat(6, 1fr); }
+    .meta-row, .search-row, .yt-url-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎵「音樂包」聽音樂前後疼痛互動紀錄系統</h1>
+  <p>20 分鐘療程循環播歌・結束溫柔鈴聲提醒・短歌自動接續滿時</p>
+</header>
+
+<div class="container">
+  <div class="stepper">
+    <div class="step-item active" id="nav-step-1" onclick="goToStep(1)"><span class="step-circle">1</span><span class="step-label">聽前填寫</span></div>
+    <div class="step-item" id="nav-step-2" onclick="goToStep(2)"><span class="step-circle">2</span><span class="step-label">點歌排程</span></div>
+    <div class="step-item" id="nav-step-3" onclick="goToStep(3)"><span class="step-circle">3</span><span class="step-label">20分播放</span></div>
+    <div class="step-item" id="nav-step-4" onclick="goToStep(4)"><span class="step-circle">4</span><span class="step-label">聽後對比</span></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card active" id="step-1">
+    <div class="card-title">📋 第一步：聽音樂前先填寫</div>
+    <p class="card-subtitle">先記錄目前疼痛程度，再進入 20 分鐘音樂治療。</p>
+    <div class="meta-row">
+      <input type="text" id="patientId" class="form-control" placeholder="姓名、床號或代號（可不填）">
+      <input type="text" id="painSite" class="form-control" placeholder="目前哪裡最痛（可不填）">
+    </div>
+    <div class="scale-box">
+      <strong>聽前疼痛分數（0～10 分）：<span id="preNrsDisplay">5 分</span></strong>
+      <div class="nrs-grid" id="preNrsGrid"></div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-primary" onclick="goToStep(2)">填好了，去點歌 ➔</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card" id="step-2">
+    <div class="card-title">🎤 第二步：選歌與循環排程（支援 3～4 分鐘短歌湊滿 20 分鐘）</div>
+    <p class="card-subtitle">可單曲循環同一首歌 20 分鐘，也可將多首短歌加入歌單依序輪播。</p>
+
+    <div class="spotify-jukebox">
+      <div class="now-playing-banner">
+        <div>
+          <div style="font-size:0.74rem; color:#4ade80; font-weight:800;">目前已選曲目</div>
+          <div id="spCurrentTitle" style="font-size:1.02rem; font-weight:800;">🎹 免連網：60BPM 慢板舒眠鋼琴曲</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="sp-btn add" onclick="fillQueueTo20Min()">✨ 一鍵排歌湊滿 20 分</button>
+          <button type="button" class="sp-btn" onclick="clearQueue()">清空歌單</button>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input type="text" id="ytSearchQuery" class="search-input" placeholder="🔍 搜尋歌名、歌手或伴奏..." oninput="renderCatalog()">
+        <button type="button" class="sp-btn play" onclick="openYouTubeSearch()">🌐 搜尋 YouTube</button>
+        <button type="button" class="sp-btn add" onclick="saveQueryAsPreset()">+ 存快捷歌</button>
+      </div>
+
+      <div class="yt-url-box">
+        <input type="text" id="ytDirectInput" class="search-input" style="border-radius:10px;" placeholder="貼上 YouTube 網址或 ID（若遇錯誤 153 可改用免連網內建曲目）">
+        <button type="button" class="sp-btn add" onclick="addYouTubeFromInput(false)">+ 加入歌單</button>
+        <button type="button" class="sp-btn play" onclick="addYouTubeFromInput(true)">▶ 立即選唱</button>
+      </div>
+
+      <div class="queue-panel">
+        <strong style="font-size:0.86rem;">📜 已點歌單（<span id="queueCount">0</span> 首，預估約 <span id="queueEstMin">0</span> 分鐘）：</strong>
+        <div class="queue-list" id="queueList"><span style="font-size:0.8rem; color:#a1a1aa;">尚未排隊（單曲循環或免連網曲目也能直接播滿 20 分鐘）</span></div>
+      </div>
+
+      <div class="track-list" id="trackList"></div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <strong style="display:block; margin-bottom:6px;">循環模式：</strong>
+      <div class="chip-group" id="loopModeChips">
+        <button type="button" class="chip-btn selected" data-mode="single-loop" onclick="setLoopMode('single-loop', this)">🔁 單曲循環（同一首播滿 20 分）</button>
+        <button type="button" class="chip-btn" data-mode="queue-loop" onclick="setLoopMode('queue-loop', this)">🔃 歌單循環（短歌輪播湊滿 20 分）</button>
+        <button type="button" class="chip-btn" data-mode="smart-fill" onclick="setLoopMode('smart-fill', this)">✨ 智慧接續（歌單播完自動補曲）</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <strong style="display:block; margin-bottom:6px;">療程時長：</strong>
+      <div class="chip-group" id="durationChips">
+        <button type="button" class="chip-btn selected" data-min="20" onclick="setDuration(20, this)">20 分鐘（標準）</button>
+        <button type="button" class="chip-btn" data-min="15" onclick="setDuration(15, this)">15 分鐘</button>
+        <button type="button" class="chip-btn" data-min="30" onclick="setDuration(30, this)">30 分鐘</button>
+        <button type="button" class="chip-btn" data-min="1" onclick="setDuration(1, this)">1 分鐘（測鈴聲）</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-outline" onclick="goToStep(1)">⬅ 回聽前填寫</button>
+      <button type="button" class="btn btn-primary" onclick="startIntervention()">開始 20 分鐘療程 ➔</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card" id="step-3">
+    <div class="card-title">⏳ 第三步：20 分鐘音樂治療進行中</div>
+    <div class="player-box">
+      <div id="currentTrackLabel" style="font-weight:800; color:var(--secondary);">🎹 免連網：60BPM 慢板舒眠鋼琴曲</div>
+      <div class="timer-display" id="timerDisplay">20:00</div>
+      <div id="playerStatusText" style="font-size:0.9rem; color:var(--text-muted);">準備開始</div>
+
+      <div class="loop-mode-bar">
+        <button type="button" class="chip-btn selected" id="btnModeSingle" onclick="switchRuntimeLoop('single-loop')">🔁 單曲循環</button>
+        <button type="button" class="chip-btn" id="btnModeQueue" onclick="switchRuntimeLoop('queue-loop')">🔃 歌單循環</button>
+        <button type="button" class="chip-btn" id="btnModeSmart" onclick="switchRuntimeLoop('smart-fill')">✨ 智慧接續</button>
+      </div>
+
+      <div class="yt-frame-wrap" id="ytFrameWrap">
+        <iframe id="ytPlayerFrame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="embed-tip" id="embedTip" style="display:none;">
+        若 YouTube 顯示「錯誤 153」（影片禁止外部嵌入），可點下方「在 YouTube 開啟」，或改選「免連網內建曲目」讓聲音與循環不中斷。
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
+        <button type="button" class="btn btn-secondary" id="playPauseBtn" onclick="togglePlay()">⏸ 暫停</button>
+        <button type="button" class="btn btn-outline" onclick="playNextTrack(true)">⏭ 下一首／重播</button>
+        <button type="button" class="btn btn-outline" id="stopAlarmBtn" style="display:none; border-color:#f59e0b; color:#92400e;" onclick="stopAlarmBell()">🔕 停止結束鈴聲</button>
+        <a id="ytWatchLink" class="btn btn-outline" style="text-decoration:none; display:none;" href="#" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a>
+      </div>
+
+      <div style="margin-top:14px; display:flex; align-items:center; justify-content:center; gap:10px;">
+        <label style="font-size:0.86rem; font-weight:700;">🔔 結束鈴聲款式：</label>
+        <select id="alarmStyleSelect" class="form-control" style="width:auto; padding:6px 10px;">
+          <option value="bowl">靜心頌缽三響（最柔和）</option>
+          <option value="chime">風鈴和弦漸響</option>
+          <option value="soft-beep">溫和提示音</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-outline" onclick="stopAllAudio(); goToStep(2)">⬅ 回點歌排程</button>
+      <button type="button" class="btn btn-primary" onclick="stopAllAudio(); goToStep(4)">填寫聽後分數 ➔</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card" id="step-4">
+    <div class="card-title">📊 第四步：聽後對比與儲存</div>
+    <div class="scale-box">
+      <strong>聽後疼痛分數（0～10 分）：<span id="postNrsDisplay">3 分</span></strong>
+      <div class="nrs-grid" id="postNrsGrid"></div>
+    </div>
+    <input type="text" id="clinicalNote" class="form-control" placeholder="備註（例如：單曲循環 20 分鐘後較放鬆）">
+    <div class="btn-row">
+      <button type="button" class="btn btn-outline" onclick="goToStep(3)">⬅ 回播放畫面</button>
+      <button type="button" class="btn btn-secondary" onclick="saveRecord()">💾 儲存紀錄</button>
+    </div>
+  </div>
+
+  <div class="history-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong>📁 紀錄清單</strong>
+      <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:0.84rem;" onclick="exportCSV()">📥 下載 CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>時間</th><th>對象/部位</th><th>曲目與模式</th><th>NRS 前→後</th><th>備註</th></tr></thead>
+        <tbody id="historyTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast-banner" id="toastBanner"></div>
+
+<script>
+  const STORAGE_RECORDS = 'music_pain_records_v6';
+  const STORAGE_CUSTOM = 'music_pain_custom_tracks_v2';
+
+  const CATALOG = [
+    { id: 'off-1', type: 'synth', track: 'piano', estMin: 20, title: '🎹 免連網：60BPM 慢板舒眠鋼琴曲', desc: '可連續播滿 20 分鐘' },
+    { id: 'off-2', type: 'synth', track: 'harp', estMin: 20, title: '🎶 免連網：豎琴五聲音階墊音', desc: '可連續播滿 20 分鐘' },
+    { id: 'off-3', type: 'synth', track: 'bowl', estMin: 20, title: '🔔 免連網：432Hz 靜心頌缽', desc: '可連續播滿 20 分鐘' },
+    { id: 'jay-1', type: 'yt', ytId: 'DYptgVvkVLQ', estMin: 4, title: '🎤 周杰倫 — 晴天（約 4 分）', desc: '短歌，適合單曲循環或排隊湊 20 分' },
+    { id: 'jay-2', type: 'yt', ytId: '-DSqf9imNMg', estMin: 4, title: '🌾 周杰倫 — 稻香（約 4 分）', desc: '短歌，適合單曲循環或排隊湊 20 分' },
+    { id: 'cl-1', type: 'yt', ytId: 'QAo3RL94LVY', estMin: 4, title: '🎙️ 鳳飛飛 — 掌聲響起（約 4 分）', desc: '短歌，適合懷舊輪播' },
+    { id: 'cl-2', type: 'yt', ytId: 'bPt2Qlo-RDM', estMin: 3, title: '🌙 鄧麗君 — 月亮代表我的心（約 3 分）', desc: '短歌，適合懷舊輪播' },
+    { id: 'pk-1', type: 'yt', ytId: 'vG-zmqxW53E', estMin: 20, title: '🌊 輕音樂 (Calming Light Music)', desc: '長曲舒緩' }
+  ];
+
+  const state = {
+    preNrs: 5, postNrs: 3,
+    loopMode: 'single-loop', // single-loop | queue-loop | smart-fill
+    durationMin: 20, remainingSec: 1200,
+    current: CATALOG[0],
+    queue: [],
+    queueCursor: 0,
+    isPlaying: false,
+    timerInterval: null,
+    songSegInterval: null,
+    alarmTimer: null
+  };
+
+  let audioCtx = null, synthTimers = [], synthNodes = [];
+
+  function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastT);
+    window._toastT = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function getCustom() { try { return JSON.parse(localStorage.getItem(STORAGE_CUSTOM)) || []; } catch { return []; } }
+  function saveCustom(v) { localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(v)); }
+  function allTracks() { return [...getCustom(), ...CATALOG]; }
+
+  function extractYtId(s) {
+    const t = (s || '').trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(t)) return t;
+    const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  function openYouTubeSearch() {
+    const q = (document.getElementById('ytSearchQuery').value || '').trim() || '放鬆 音樂 伴奏';
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function saveQueryAsPreset() {
+    const q = (document.getElementById('ytSearchQuery').value || '').trim();
+    if (!q) { showToast('請先輸入歌名或關鍵字'); return; }
+    const ytId = extractYtId(document.getElementById('ytDirectInput').value) || 'DYptgVvkVLQ';
+    const custom = getCustom();
+    custom.unshift({ id: 'c-' + Date.now(), type: 'yt', ytId, estMin: 4, title: `⭐ ${q}`, desc: '自訂快捷歌' });
+    saveCustom(custom);
+    renderCatalog();
+    showToast(`已存成快捷歌：${q}`);
+  }
+
+  function addYouTubeFromInput(playNow) {
+    const ytId = extractYtId(document.getElementById('ytDirectInput').value);
+    if (!ytId) { showToast('請貼上有效的 YouTube 網址或 11 碼 ID'); return; }
+    const title = (document.getElementById('ytSearchQuery').value || '').trim() || `YouTube 曲目 (${ytId})`;
+    const item = { id: 'yt-' + Date.now(), type: 'yt', ytId, estMin: 4, title, desc: 'YouTube 自訂曲目' };
+    const custom = getCustom();
+    custom.unshift(item);
+    saveCustom(custom);
+    renderCatalog();
+    if (playNow) selectTrack(item, true);
+    else { state.queue.push(item); renderQueue(); showToast(`已加入歌單：${title}`); }
+  }
+
+  function fillQueueTo20Min() {
+    const shortSongs = CATALOG.filter(t => t.type === 'yt' && t.estMin <= 4);
+    let total = state.queue.reduce((s, t) => s + (t.estMin || 4), 0);
+    let i = 0;
+    while (total < state.durationMin) {
+      const pick = shortSongs[i % shortSongs.length];
+      state.queue.push(pick);
+      total += pick.estMin;
+      i++;
+    }
+    state.loopMode = 'queue-loop';
+    syncLoopButtons();
+    renderQueue();
+    showToast(`已排入 ${state.queue.length} 首短歌，約 ${total} 分鐘`);
+  }
+
+  function renderCatalog() {
+    const q = (document.getElementById('ytSearchQuery').value || '').trim().toLowerCase();
+    const list = allTracks().filter(t => !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q));
+    document.getElementById('trackList').innerHTML = list.map(t => `
+      <div class="track-row ${state.current.id === t.id ? 'active' : ''}">
+        <div style="color:#4ade80; font-weight:800; text-align:center;">${t.estMin}m</div>
+        <div class="track-info"><h4>${t.title}</h4><p>${t.desc}</p></div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="sp-btn add" onclick='enqueueTrack(${JSON.stringify(t)})'>+ 點歌</button>
+          <button type="button" class="sp-btn play" onclick='selectTrack(${JSON.stringify(t)}, true)'>▶ 選唱</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function enqueueTrack(t) { state.queue.push(t); renderQueue(); showToast(`已排隊：${t.title}`); }
+  function removeQueue(i) { state.queue.splice(i, 1); renderQueue(); }
+  function clearQueue() { state.queue = []; state.queueCursor = 0; renderQueue(); }
+
+  function renderQueue() {
+    document.getElementById('queueCount').textContent = state.queue.length;
+    const est = state.queue.reduce((s, t) => s + (t.estMin || 4), 0);
+    document.getElementById('queueEstMin').textContent = est;
+    const el = document.getElementById('queueList');
+    if (!state.queue.length) {
+      el.innerHTML = '<span style="font-size:0.8rem; color:#a1a1aa;">尚未排隊（單曲循環或免連網曲目也能直接播滿 20 分鐘）</span>';
+      return;
+    }
+    el.innerHTML = state.queue.map((t, i) => `
+      <span class="queue-chip">${i + 1}. ${t.title} <button type="button" onclick="removeQueue(${i})">×</button></span>
+    `).join('');
+  }
+
+  function selectTrack(t, notify) {
+    state.current = t;
+    document.getElementById('spCurrentTitle').textContent = t.title;
+    document.getElementById('currentTrackLabel').textContent = t.title;
+    renderCatalog();
+    if (notify) showToast(`已選：${t.title}`);
+  }
+
+  function setLoopMode(mode, btn) {
+    state.loopMode = mode;
+    document.querySelectorAll('#loopModeChips .chip-btn').forEach(b => b.classList.remove('selected'));
+    if (btn) btn.classList.add('selected');
+    syncLoopButtons();
+  }
+
+  function switchRuntimeLoop(mode) {
+    state.loopMode = mode;
+    syncLoopButtons();
+    showToast(`已切換為：${mode === 'single-loop' ? '單曲循環' : mode === 'queue-loop' ? '歌單循環' : '智慧接續'}`);
+  }
+
+  function syncLoopButtons() {
+    document.getElementById('btnModeSingle').classList.toggle('selected', state.loopMode === 'single-loop');
+    document.getElementById('btnModeQueue').classList.toggle('selected', state.loopMode === 'queue-loop');
+    document.getElementById('btnModeSmart').classList.toggle('selected', state.loopMode === 'smart-fill');
+  }
+
+  function setDuration(min, btn) {
+    document.querySelectorAll('#durationChips .chip-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.durationMin = min;
+    state.remainingSec = min * 60;
+    updateTimerDisplay();
+    renderQueue();
+  }
+
+  function goToStep(n) {
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById(`step-${i}`).classList.toggle('active', i === n);
+      const nav = document.getElementById(`nav-step-${i}`);
+      nav.classList.toggle('active', i === n);
+      nav.classList.toggle('completed', i < n);
+    }
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function stopSynth() {
+    synthTimers.forEach(id => { clearTimeout(id); clearInterval(id); });
+    synthTimers = [];
+    synthNodes.forEach(n => { try { n.stop(); } catch {} });
+    synthNodes = [];
+  }
+
+  function playNote(freq, dur = 2.8, vol = 0.14) {
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur + 0.1);
+    synthNodes.push(osc);
+  }
+
+  function startSynthTrack(trackKey) {
+    stopSynth();
+    const scales = {
+      piano: [261.63, 329.63, 392.00, 493.88, 523.25, 392.00],
+      harp: [293.66, 329.63, 440.00, 587.33, 659.25],
+      bowl: [216, 324, 432]
+    };
+    const notes = scales[trackKey] || scales.piano;
+    let i = 0;
+    const tick = () => {
+      playNote(notes[i % notes.length], trackKey === 'bowl' ? 5.2 : 3.2, trackKey === 'bowl' ? 0.18 : 0.12);
+      i++;
+    };
+    tick();
+    synthTimers.push(setInterval(tick, trackKey === 'bowl' ? 4800 : 2200));
+  }
+
+  function playAlarmBellOnce() {
+    const style = document.getElementById('alarmStyleSelect').value;
+    if (style === 'bowl') {
+      [432, 648, 864].forEach((f, idx) => setTimeout(() => playNote(f, 3.8, 0.22), idx * 650));
+    } else if (style === 'chime') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => setTimeout(() => playNote(f, 1.8, 0.16), idx * 240));
+    } else {
+      [587.33, 587.33].forEach((f, idx) => setTimeout(() => playNote(f, 0.9, 0.18), idx * 450));
+    }
+  }
+
+  function triggerEndAlarm() {
+    stopAllAudio(false);
+    document.getElementById('playerStatusText').textContent = '🔔 20 分鐘時間到！已響起結束鈴聲，可填寫聽後分數。';
+    document.getElementById('stopAlarmBtn').style.display = 'inline-block';
+    playAlarmBellOnce();
+    let count = 1;
+    state.alarmTimer = setInterval(() => {
+      if (count >= 3) { clearInterval(state.alarmTimer); return; }
+      playAlarmBellOnce();
+      count++;
+    }, 6500);
+    showToast('🔔 20 分鐘音樂治療結束！');
+  }
+
+  function stopAlarmBell() {
+    clearInterval(state.alarmTimer);
+    document.getElementById('stopAlarmBtn').style.display = 'none';
+    showToast('已停止結束鈴聲');
+  }
+
+  function applyTrackToPlayer(track) {
+    state.current = track;
+    document.getElementById('currentTrackLabel').textContent = track.title;
+    document.getElementById('spCurrentTitle').textContent = track.title;
+    const ytWrap = document.getElementById('ytFrameWrap');
+    const ytFrame = document.getElementById('ytPlayerFrame');
+    const ytLink = document.getElementById('ytWatchLink');
+    const tip = document.getElementById('embedTip');
+
+    if (track.type === 'yt') {
+      stopSynth();
+      ytWrap.style.display = 'block';
+      tip.style.display = 'block';
+      ytLink.style.display = 'inline-block';
+      ytLink.href = `https://www.youtube.com/watch?v=${track.ytId}`;
+      ytFrame.src = `https://www.youtube.com/embed/${track.ytId}?autoplay=1&loop=1&playlist=${track.ytId}&rel=0`;
+      document.getElementById('playerStatusText').textContent = '📺 YouTube 播放中（若遇錯誤 153 可點上方改用免連網循環）';
+    } else {
+      ytWrap.style.display = 'none';
+      tip.style.display = 'none';
+      ytLink.style.display = 'none';
+      ytFrame.src = '';
+      startSynthTrack(track.track);
+      document.getElementById('playerStatusText').textContent = '🎹 免連網內建音樂連續播放中，倒數滿 20 分鐘會響鈴';
+    }
+  }
+
+  function playNextTrack(manual = false) {
+    if (state.loopMode === 'single-loop') {
+      applyTrackToPlayer(state.current);
+      if (manual) showToast('🔁 單曲循環已重新播放');
+      return;
+    }
+    if (state.queue.length > 0) {
+      const next = state.queue[state.queueCursor % state.queue.length];
+      state.queueCursor++;
+      applyTrackToPlayer(next);
+      return;
+    }
+    if (state.loopMode === 'smart-fill') {
+      const fallback = CATALOG.filter(t => t.type === 'synth');
+      const next = fallback[state.queueCursor % fallback.length];
+      state.queueCursor++;
+      applyTrackToPlayer(next);
+      return;
+    }
+    applyTrackToPlayer(state.current);
+  }
+
+  function startIntervention() {
+    stopAlarmBell();
+    state.remainingSec = state.durationMin * 60;
+    state.queueCursor = 0;
+    updateTimerDisplay();
+    goToStep(3);
+    syncLoopButtons();
+
+    const firstTrack = (state.loopMode === 'queue-loop' && state.queue.length > 0) ? state.queue[0] : state.current;
+    if (state.loopMode === 'queue-loop' && state.queue.length > 0) state.queueCursor = 1;
+    applyTrackToPlayer(firstTrack);
+
+    state.isPlaying = true;
+    document.getElementById('playPauseBtn').textContent = '⏸ 暫停';
+    clearInterval(state.timerInterval);
+    state.timerInterval = setInterval(() => {
+      if (!state.isPlaying) return;
+      state.remainingSec--;
+      updateTimerDisplay();
+      if (state.remainingSec <= 0) triggerEndAlarm();
+    }, 1000);
+
+    // 針對短歌（3～4 分鐘）在歌單循環模式下自動接續下一首
+    clearInterval(state.songSegInterval);
+    state.songSegInterval = setInterval(() => {
+      if (!state.isPlaying) return;
+      if (state.loopMode === 'queue-loop' && state.queue.length > 1) {
+        playNextTrack(false);
+      }
+    }, 210000);
+  }
+
+  function togglePlay() {
+    state.isPlaying = !state.isPlaying;
+    document.getElementById('playPauseBtn').textContent = state.isPlaying ? '⏸ 暫停' : '▶ 繼續';
+    if (!state.isPlaying) stopSynth();
+    else if (state.current.type === 'synth') startSynthTrack(state.current.track);
+  }
+
+  function stopAllAudio(clearAlarm = true) {
+    state.isPlaying = false;
+    clearInterval(state.timerInterval);
+    clearInterval(state.songSegInterval);
+    stopSynth();
+    document.getElementById('ytPlayerFrame').src = '';
+    document.getElementById('playPauseBtn').textContent = '▶ 開始';
+    if (clearAlarm) stopAlarmBell();
+  }
+
+  function updateTimerDisplay() {
+    const m = Math.floor(Math.max(0, state.remainingSec) / 60);
+    const s = Math.max(0, state.remainingSec) % 60;
+    document.getElementById('timerDisplay').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function initNrs(id, type) {
+    const box = document.getElementById(id);
+    box.innerHTML = '';
+    for (let i = 0; i <= 10; i++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'nrs-btn'; b.textContent = i;
+      b.onclick = () => selectNrs(type, i);
+      box.appendChild(b);
+    }
+    selectNrs(type, type === 'pre' ? state.preNrs : state.postNrs);
+  }
+
+  function selectNrs(type, v) {
+    if (type === 'pre') { state.preNrs = v; document.getElementById('preNrsDisplay').textContent = `${v} 分`; }
+    else { state.postNrs = v; document.getElementById('postNrsDisplay').textContent = `${v} 分`; }
+    const grid = document.getElementById(type === 'pre' ? 'preNrsGrid' : 'postNrsGrid');
+    [...grid.children].forEach((b, idx) => {
+      b.classList.toggle('selected', idx === v);
+      b.style.background = idx === v ? '#0d9488' : '#fff';
+    });
+  }
+
+  function getRecords() { try { return JSON.parse(localStorage.getItem(STORAGE_RECORDS)) || []; } catch { return []; } }
+
+  function saveRecord() {
+    const list = getRecords();
+    list.unshift({
+      time: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      patient: (document.getElementById('patientId').value || '未填') + ' / ' + (document.getElementById('painSite').value || '未填'),
+      track: `${state.current.title} (${state.loopMode}, ${state.durationMin}m)`,
+      nrs: `${state.preNrs} → ${state.postNrs}`,
+      note: document.getElementById('clinicalNote').value || '-'
+    });
+    localStorage.setItem(STORAGE_RECORDS, JSON.stringify(list));
+    renderHistory();
+    showToast('✅ 已儲存紀錄');
+  }
+
+  function renderHistory() {
+    const list = getRecords();
+    document.getElementById('historyTableBody').innerHTML = list.length
+      ? list.map(r => `<tr><td>${r.time}</td><td>${r.patient}</td><td>${r.track}</td><td>${r.nrs}</td><td>${r.note}</td></tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center; color:#64748b;">尚無紀錄</td></tr>';
+  }
+
+  function exportCSV() {
+    const list = getRecords();
+    if (!list.length) { showToast('沒有紀錄可匯出'); return; }
+    const rows = list.map(r => [r.time, r.patient, r.track, r.nrs, r.note].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+    const blob = new Blob(['\uFEFF時間,對象/部位,曲目與模式,NRS前→後,備註\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '疼痛音樂紀錄.csv'; a.click();
+  }
+
+  initNrs('preNrsGrid', 'pre');
+  initNrs('postNrsGrid', 'post');
+  renderCatalog();
+  renderQueue();
+  renderHistory();
+</script>
+<footer style="text-align:center;padding:20px 16px 28px;color:#64748b;font-size:0.9rem;line-height:1.8">
+<div style="font-weight:800;color:#1e3a8a">創作團隊 CC</div>
+<div>組長：吳品蓁</div>
+<div>組員：洪奕臻、曾玉婷、賴于婷、沈品妤</div>
+</footer>
+</body>
+</html>
