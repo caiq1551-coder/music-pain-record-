@@ -206,7 +206,7 @@
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="sp-btn add" onclick="fillQueueTo20Min()">✨ 一鍵排歌湊滿 20 分</button>
-          <button type="button" class="sp-btn" onclick="clearQueue()">清空歌單</button>
+          <button type="button" class="sp-btn" onclick="clearQueue()">🗑 清空歌單</button>
         </div>
       </div>
 
@@ -224,6 +224,8 @@
 
       <div class="queue-panel">
         <strong style="font-size:0.86rem;">📜 已點歌單（<span id="queueCount">0</span> 首，預估約 <span id="queueEstMin">0</span> 分鐘）：</strong>
+        <button type="button" class="sp-btn" style="margin-left:8px;" onclick="clearQueue()">🗑 清空歌單</button>
+        <span style="font-size:0.8rem;color:#64748b;">點每首後面的「－減這首」只刪那一首</span>
         <div class="queue-list" id="queueList"><span style="font-size:0.8rem; color:#a1a1aa;">尚未排隊（單曲循環或免連網曲目也能直接播滿 20 分鐘）</span></div>
       </div>
 
@@ -441,8 +443,8 @@
   }
 
   function enqueueTrack(t) { state.queue.push(t); renderQueue(); showToast(`已排隊：${t.title}`); }
-  function removeQueue(i) { state.queue.splice(i, 1); renderQueue(); }
-  function clearQueue() { state.queue = []; state.queueCursor = 0; renderQueue(); }
+  function removeQueue(i) { const t=state.queue[i]; state.queue.splice(i, 1); renderQueue(); showToast(`已減一首：${t?t.title:''}，剩 ${state.queue.length} 首`); }
+  function clearQueue() { if(!state.queue.length){showToast('歌單已經是空的');return;} if(!confirm(`確定清空歌單 ${state.queue.length} 首嗎？`)) return; state.queue = []; state.queueCursor = 0; renderQueue(); showToast('🗑 歌單已清空'); }
 
   function renderQueue() {
     document.getElementById('queueCount').textContent = state.queue.length;
@@ -454,7 +456,7 @@
       return;
     }
     el.innerHTML = state.queue.map((t, i) => `
-      <span class="queue-chip">${i + 1}. ${t.title} <button type="button" onclick="removeQueue(${i})">×</button></span>
+      <span class="queue-chip">${i + 1}. ${t.title} <button type="button" style="font-weight:800;color:#b91c1c;" onclick="removeQueue(${i})">－減這首</button></span>
     `).join('');
   }
 
