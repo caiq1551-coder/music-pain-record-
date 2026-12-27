@@ -181,7 +181,7 @@
     <div class="card-title">📋 第一步：聽音樂前先填寫</div>
     <p class="card-subtitle">先記錄目前疼痛程度，再進入 20 分鐘音樂治療。</p>
     <div class="meta-row">
-      <input type="text" id="patientId" class="form-control" placeholder="代號或床號（優先填代號，可不填）">
+      <input type="text" id="patientId" class="form-control" placeholder="病歷號（必填，填了才能進去）" required>
       <input type="text" id="painSite" class="form-control" placeholder="目前哪裡最痛（可不填）">
     </div>
     <div class="scale-box">
@@ -503,6 +503,17 @@
       document.getElementById('disclaimer-card').scrollIntoView({behavior:'smooth'});
       alert('請先勾選「我已了解本系統不自動上傳資料、請勿外傳，且僅供輔助紀錄使用」，才能到下一頁。');
       return;
+    }
+    if (n > 1) {
+      const pid = document.getElementById('patientId');
+      if (pid && !pid.value.trim()) {
+        document.getElementById('disclaimer-card').style.display = 'none';
+        goToStep(1);
+        pid.focus(); pid.style.borderColor = '#dc2626';
+        alert('請先填寫病歷號，填了才能進去。');
+        return;
+      }
+      if (pid) pid.style.borderColor = '';
     }
     for (let i = 1; i <= 4; i++) {
       document.getElementById(`step-${i}`).classList.toggle('active', i === n);
