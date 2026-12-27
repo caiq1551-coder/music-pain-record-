@@ -181,7 +181,7 @@
     <div class="card-title">📋 第一步：聽音樂前先填寫</div>
     <p class="card-subtitle">先記錄目前疼痛程度，再進入 20 分鐘音樂治療。</p>
     <div class="meta-row">
-      <input type="text" id="patientId" class="form-control" placeholder="病歷號（必填，填了才能進去）" required>
+      <input type="text" id="patientId" class="form-control" placeholder="病歷號（必填，填了才能進去）" required oninput="document.getElementById('chartFilter').value=this.value.trim();renderHistory()">
       <input type="text" id="patientName" class="form-control" placeholder="姓名（必填，填了才能進去）" required>
       <input type="text" id="painSite" class="form-control" placeholder="目前哪裡最痛（可不填）">
     </div>
@@ -320,8 +320,13 @@
 
   <div class="history-section">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong>📁 紀錄清單</strong>
+      <strong>📁 紀錄清單（以病歷號保存／查詢）</strong>
       <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:0.84rem;" onclick="exportCSV()">📥 下載 CSV</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+      <input type="text" id="chartFilter" class="form-control" style="flex:1;min-width:180px;" placeholder="輸入病歷號，只看同一個病歷號的紀錄" oninput="renderHistory()">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('chartFilter').value='';renderHistory()">顯示全部</button>
+      <span id="chartFilterCount" style="font-size:0.86rem;color:#64748b;"></span>
     </div>
     <div style="overflow-x:auto;">
       <table>
@@ -759,19 +764,28 @@
       note: document.getElementById('clinicalNote').value || '-'
     });
     localStorage.setItem(STORAGE_RECORDS, JSON.stringify(list));
+    const same = list.filter(r => (r.chartNo||'') === list[0].chartNo).length;
+    document.getElementById('chartFilter').value = list[0].chartNo;
     renderHistory();
-    showToast('✅ 已儲存紀錄');
+    showToast(`✅ 已儲存，此病歷號共 ${same} 筆紀錄`);
   }
 
+  function filteredRecords() {
+    const q = (document.getElementById('chartFilter')?.value || '').trim();
+    const all = getRecords();
+    return q ? all.filter(r => (r.chartNo||'').includes(q)) : all;
+  }
   function renderHistory() {
-    const list = getRecords();
+    const list = filteredRecords();
+    const q = (document.getElementById('chartFilter')?.value || '').trim();
+    document.getElementById('chartFilterCount').textContent = q ? `病歷號 ${q}：共 ${list.length} 筆` : `全部共 ${list.length} 筆`;
     document.getElementById('historyTableBody').innerHTML = list.length
       ? list.map(r => `<tr><td>${r.time}</td><td>${r.name||r.patient||''}</td><td>${r.chartNo||''}</td><td>${r.site||''}</td><td>${r.track}</td><td>${r.nrs}</td><td>${r.note}</td></tr>`).join('')
-      : '<tr><td colspan="7" style="text-align:center; color:#64748b;">尚無紀錄</td></tr>';
+      : '<tr><td colspan="7" style="text-align:center; color:#64748b;">此病歷號尚無紀錄</td></tr>';
   }
 
   function exportCSV() {
-    const list = getRecords();
+    const list = filteredRecords();
     if (!list.length) { showToast('沒有紀錄可匯出'); return; }
     const rows = list.map(r => [r.time, r.name||r.patient||'', r.chartNo||'', r.site||'', r.track, r.nrs, r.note].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
     const blob = new Blob(['\uFEFF時間,姓名,病歷號,部位,曲目與模式,NRS前→後,備註\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -785,7 +799,7 @@
   renderHistory();
 </script>
 <footer style="text-align:center;padding:20px 16px 28px;color:#64748b;font-size:0.9rem;line-height:1.8">
-<div style="font-weight:800;color:#1e3a8a">創作團隊 CC</div>
+<div style="font-weight:800;color:#1e3a8a">「音樂包」創作團隊 CC</div>
 <div>指導老師：曾妍鳳老師</div>
 <div>組長：吳品蓁</div>
 <div>組員：洪奕臻、曾玉婷、賴于婷、沈品妤</div>
