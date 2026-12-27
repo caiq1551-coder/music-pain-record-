@@ -182,6 +182,7 @@
     <p class="card-subtitle">先記錄目前疼痛程度，再進入 20 分鐘音樂治療。</p>
     <div class="meta-row">
       <input type="text" id="patientId" class="form-control" placeholder="病歷號（必填，填了才能進去）" required>
+      <input type="text" id="patientName" class="form-control" placeholder="姓名（必填，填了才能進去）" required>
       <input type="text" id="painSite" class="form-control" placeholder="目前哪裡最痛（可不填）">
     </div>
     <div class="scale-box">
@@ -506,6 +507,15 @@
     }
     if (n > 1) {
       const pid = document.getElementById('patientId');
+      const pname = document.getElementById('patientName');
+      if (pname && pid && pid.value.trim() && !pname.value.trim()) {
+        document.getElementById('disclaimer-card').style.display = 'none';
+        goToStep(1);
+        pname.focus(); pname.style.borderColor = '#dc2626';
+        alert('請先填寫姓名，填了才能進去。');
+        return;
+      }
+      if (pname) pname.style.borderColor = '';
       if (pid && !pid.value.trim()) {
         document.getElementById('disclaimer-card').style.display = 'none';
         goToStep(1);
@@ -741,7 +751,7 @@
     const list = getRecords();
     list.unshift({
       time: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      patient: (document.getElementById('patientId').value || '未填') + ' / ' + (document.getElementById('painSite').value || '未填'),
+      patient: (document.getElementById('patientName').value || '未填') + '（病歷號 ' + (document.getElementById('patientId').value || '未填') + '） / ' + (document.getElementById('painSite').value || '未填'),
       track: `${state.current.title} (${state.loopMode}, ${state.durationMin}m)`,
       nrs: `${state.preNrs} → ${state.postNrs}`,
       note: document.getElementById('clinicalNote').value || '-'
