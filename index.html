@@ -277,8 +277,10 @@
       </div>
 
       <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
-        <button type="button" class="btn btn-secondary" id="playPauseBtn" onclick="togglePlay()">⏸ 暫停</button>
+        <button type="button" class="btn btn-secondary" id="playPauseBtn" onclick="if(!state.isPlaying && state.remainingSec<=0 || document.getElementById('playerStatusText').textContent.includes('已停止')) startIntervention(); else togglePlay()">⏸ 暫停</button>
         <button type="button" class="btn btn-outline" onclick="playNextTrack(true)">⏭ 下一首／重播</button>
+        <button type="button" class="btn btn-outline" id="loopToggleBtn" onclick="toggleLoop()">🔁 循環播放：開</button>
+        <button type="button" class="btn btn-outline" style="border-color:#dc2626;color:#b91c1c;" onclick="stopMusic()">⏹ 停止音樂</button>
         <button type="button" class="btn btn-outline" id="stopAlarmBtn" style="display:none; border-color:#f59e0b; color:#92400e;" onclick="stopAlarmBell()">🔕 停止結束鈴聲</button>
         <a id="ytWatchLink" class="btn btn-outline" style="text-decoration:none; display:none;" href="#" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a>
       </div>
@@ -346,7 +348,7 @@
 
   const state = {
     preNrs: 5, postNrs: 3,
-    loopMode: 'single-loop', // single-loop | queue-loop | smart-fill
+    loopMode: 'single-loop', loopEnabled: true, // single-loop | queue-loop | smart-fill
     durationMin: 20, remainingSec: 1200,
     current: CATALOG[0],
     queue: [],
@@ -598,7 +600,7 @@
       tip.style.display = 'block';
       ytLink.style.display = 'inline-block';
       ytLink.href = `https://www.youtube.com/watch?v=${track.ytId}`;
-      ytFrame.src = `https://www.youtube.com/embed/${track.ytId}?autoplay=1&loop=1&playlist=${track.ytId}&rel=0`;
+      ytFrame.src = `https://www.youtube.com/embed/${track.ytId}?autoplay=1&loop=${state.loopEnabled?1:0}&playlist=${track.ytId}&rel=0`;
       document.getElementById('playerStatusText').textContent = '📺 YouTube 播放中（若遇錯誤 153 可點上方改用免連網循環）';
     } else {
       ytWrap.style.display = 'none';
@@ -658,7 +660,7 @@
     clearInterval(state.songSegInterval);
     state.songSegInterval = setInterval(() => {
       if (!state.isPlaying) return;
-      if (state.loopMode === 'queue-loop' && state.queue.length > 1) {
+      if (state.loopEnabled && state.loopMode === 'queue-loop' && state.queue.length > 1) {
         playNextTrack(false);
       }
     }, 210000);
@@ -667,10 +669,21 @@
   function togglePlay() {
     state.isPlaying = !state.isPlaying;
     document.getElementById('playPauseBtn').textContent = state.isPlaying ? '⏸ 暫停' : '▶ 繼續';
-    if (!state.isPlaying) stopSynth();
-    else if (state.current.type === 'synth') startSynthTrack(state.current.track);
+    if (!state.isPlaying) { stopSynth(); if (state.current.type === 'yt') document.getElementById('ytPlayerFrame').src=''; }
+    else applyTrackToPlayer(state.current);
   }
 
+  function toggleLoop() {
+    state.loopEnabled = !state.loopEnabled;
+    document.getElementById('loopToggleBtn').textContent = state.loopEnabled ? '🔁 循環播放：開' : '➡️ 循環播放：關（播完不重播）';
+    showToast(state.loopEnabled ? '🔁 已開啟循環播放' : '➡️ 已關閉循環播放');
+    if (state.isPlaying && state.current.type === 'yt') applyTrackToPlayer(state.current);
+  }
+  function stopMusic() {
+    stopAllAudio();
+    document.getElementById('playerStatusText').textContent = '⏹ 音樂已停止，可按「開始」重新播放，或回點歌排程換歌';
+    showToast('⏹ 音樂已停止');
+  }
   function stopAllAudio(clearAlarm = true) {
     state.isPlaying = false;
     clearInterval(state.timerInterval);
