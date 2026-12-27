@@ -493,6 +493,13 @@
   }
 
   function goToStep(n) {
+    const agree = document.getElementById('disclaimerAgree');
+    if (n > 1 && agree && !agree.checked) {
+      document.getElementById('disclaimer-card').style.display = '';
+      document.getElementById('disclaimer-card').scrollIntoView({behavior:'smooth'});
+      alert('請先勾選「我已了解本系統不自動上傳資料、請勿外傳，且僅供輔助紀錄使用」，才能到下一頁。');
+      return;
+    }
     for (let i = 1; i <= 4; i++) {
       document.getElementById(`step-${i}`).classList.toggle('active', i === n);
       const nav = document.getElementById(`nav-step-${i}`);
