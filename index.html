@@ -154,6 +154,21 @@
 </header>
 
 <div class="container">
+  <div class="card active" id="disclaimer-card" style="border:2px solid #f59e0b;background:#fffbeb;">
+    <div class="card-title">⚠️ 使用免責聲明與資料保護（「不自動上傳・請勿外傳」）</div>
+    <p style="line-height:1.7;margin:8px 0;"><strong>非醫療建議：</strong>本系統僅供疼痛分數（NRS 0～10）輔助紀錄與衛教使用，不構成醫療診斷、處方或治療建議；若疼痛加劇或有急迫狀況，請立即聯繫醫護人員。</p>
+    <p style="line-height:1.7;margin:8px 0;"><strong>不自動上傳、請勿外傳：</strong>紀錄與自訂曲目預設僅存於目前裝置的瀏覽器本機（localStorage），不會自動傳送至後端伺服器或第三方；請勿外傳此紀錄、匯出檔案或分享連結至公開群組／非授權人員。</p>
+    <p style="line-height:1.7;margin:8px 0;"><strong>去識別化提醒：</strong>請優先填寫代號或床號；於共用裝置或病房平板使用完畢後，請及時匯出並清除本機紀錄。</p>
+    <label style="display:flex;gap:10px;align-items:flex-start;line-height:1.6;cursor:pointer;margin-top:12px;font-weight:700;">
+      <input type="checkbox" id="disclaimerAgree" style="width:22px;height:22px;margin-top:2px;flex:none;" onchange="document.getElementById('disclaimerNextBtn').disabled=!this.checked">
+      <span>我已了解本系統不自動上傳資料、請勿外傳，且僅供輔助紀錄使用</span>
+    </label>
+    <div class="btn-row" style="justify-content:flex-end;margin-top:14px;">
+      <button type="button" class="btn btn-primary" id="disclaimerNextBtn" disabled style="opacity:.55" onclick="document.getElementById('disclaimer-card').style.display='none';document.getElementById('step-1').scrollIntoView({behavior:'smooth'})">我已了解，開始使用 ➔</button>
+    </div>
+    <script>document.getElementById('disclaimerAgree').addEventListener('change',function(){document.getElementById('disclaimerNextBtn').style.opacity=this.checked?'1':'.55'});</script>
+  </div>
+
   <div class="stepper">
     <div class="step-item active" id="nav-step-1" onclick="goToStep(1)"><span class="step-circle">1</span><span class="step-label">聽前填寫</span></div>
     <div class="step-item" id="nav-step-2" onclick="goToStep(2)"><span class="step-circle">2</span><span class="step-label">點歌排程</span></div>
@@ -166,7 +181,7 @@
     <div class="card-title">📋 第一步：聽音樂前先填寫</div>
     <p class="card-subtitle">先記錄目前疼痛程度，再進入 20 分鐘音樂治療。</p>
     <div class="meta-row">
-      <input type="text" id="patientId" class="form-control" placeholder="姓名、床號或代號（可不填）">
+      <input type="text" id="patientId" class="form-control" placeholder="代號或床號（優先填代號，可不填）">
       <input type="text" id="painSite" class="form-control" placeholder="目前哪裡最痛（可不填）">
     </div>
     <div class="scale-box">
